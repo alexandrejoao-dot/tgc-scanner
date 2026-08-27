@@ -233,7 +233,8 @@ function cartaoResultado(c){
         <p class="font-body-sm text-on-surface-variant truncate">${c.raridade ? escaparHTML(c.raridade) + " • " : ""}${escaparHTML(c.set_nome)}${c.numero ? " • " + escaparHTML(c.numero) : ""}</p>
       </div>
       <div class="text-right flex-shrink-0">
-        <p class="font-price-display text-[16px] text-primary">${formatarEUR(c.preco_eur)}</p>
+        <p class="font-price-display text-[16px] text-primary">${c.preco_estimado ? "≈" : ""}${formatarEUR(c.preco_eur)}</p>
+        ${c.preco_estimado ? `<p class="font-body-sm text-[10px] text-outline">conv. de USD</p>` : ""}
         ${c.preco_foil_eur != null ? `<p class="font-body-sm text-[12px] text-secondary flex items-center justify-end gap-1"><span class="material-symbols-outlined text-[13px]">auto_awesome</span>${formatarEUR(c.preco_foil_eur)}</p>` : ""}
       </div>
     </button>
@@ -286,7 +287,8 @@ async function mostrarDetalhe(jogo, id){
         <div class="grid grid-cols-3 gap-sm">
           <div class="glass-panel p-md rounded-xl flex flex-col items-center">
             <span class="font-data-label text-data-label text-outline uppercase tracking-wider">Preço</span>
-            <span id="preco-principal" class="font-price-display text-price-display text-primary mt-xs">${formatarEUR(c.preco_eur)}</span>
+            <span id="preco-principal" class="font-price-display text-price-display text-primary mt-xs">${c.preco_estimado ? "≈" : ""}${formatarEUR(c.preco_eur)}</span>
+            ${c.preco_estimado ? `<span class="font-data-label text-[9px] text-outline mt-1">conv. de USD</span>` : ""}
           </div>
           <div class="glass-panel p-md rounded-xl flex flex-col items-center">
             <span class="font-data-label text-data-label text-outline uppercase tracking-wider">Mín.</span>
