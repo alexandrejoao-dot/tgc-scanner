@@ -30,5 +30,5 @@ Testes: `npm test`
 ## Âmbito
 
 - Pesquisa manual por nome (sem reconhecimento de imagem/câmara).
-- Só Pokémon e Magic (fontes de preço Cardmarket gratuitas confirmadas). Yu-Gi-Oh! fica para depois.
+- Só Pokémon e Magic (fontes de preço Cardmarket gratuitas confirmadas). Cyberpunk 2077 fica para depois.
 - Uso pessoal — um único PIN de acesso partilhado, sem contas.
