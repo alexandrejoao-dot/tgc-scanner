@@ -37,7 +37,7 @@ function iniciarApp(){
   const sessao = obterSessao();
   if(sessao?.token){
     mostrarNav();
-    mostrarPesquisa();
+    mostrarPortefolio();
   }else{
     mostrarLogin();
   }
@@ -64,7 +64,7 @@ function mostrarLogin(erro){
         <div class="flex flex-col items-center mb-lg">
           <span class="material-symbols-outlined text-primary text-5xl mb-sm">qr_code_scanner</span>
           <h2 class="font-headline-md text-headline-md text-on-surface">Acesso</h2>
-          <p class="font-body-sm text-outline mt-xs text-center">Introduz o PIN para entrar no TCG Scanner</p>
+          <p class="font-body-sm text-outline mt-xs text-center">Introduz o PIN para entrar no TCG Portfolio</p>
         </div>
         ${erro ? `<div class="mb-md text-center font-body-sm text-error">${erro}</div>` : ""}
         <input id="input-pin" type="password" inputmode="numeric" autocomplete="off"
@@ -93,7 +93,7 @@ function mostrarLogin(erro){
       }
       guardarSessao(dados.token);
       mostrarNav();
-      mostrarPesquisa();
+      mostrarPortefolio();
     }catch(e){
       mostrarLogin("Não consegui ligar ao servidor.");
     }

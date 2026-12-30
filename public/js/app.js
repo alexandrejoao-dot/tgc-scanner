@@ -1,5 +1,6 @@
 /* =========================================================
-   TCG SCANNER — pesquisa, detalhe de carta, coleção, definições.
+   TCG PORTFOLIO — navegação, pesquisa, detalhe de carta, definições.
+   (dashboard em portefolio.js, inventário em inventario.js)
    ========================================================= */
 const ecra = document.getElementById("ecra");
 const cabecalhoAcoesEl = document.getElementById("cabecalho-acoes");
@@ -7,7 +8,6 @@ const cabecalhoAcoesEl = document.getElementById("cabecalho-acoes");
 let estado = {
   jogoPesquisa: "pokemon",
   ultimaPesquisa: "",
-  origemDetalhe: "pesquisar",
   expansaoId: null,
   expansaoNome: "",
 };
@@ -21,9 +21,14 @@ async function obterSets(jogo){
 }
 
 /* ---------- helpers ---------- */
+const FORMATO_EUR = new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR", useGrouping: "always" });
 function formatarEUR(valor){
   if(valor === null || valor === undefined) return "—";
-  return "€" + Number(valor).toFixed(2);
+  return FORMATO_EUR.format(Number(valor));
+}
+
+function formatarData(iso){
+  return new Date(iso.length === 10 ? iso + "T12:00:00" : iso).toLocaleDateString("pt-PT");
 }
 
 function iconeVariacao(pct){
@@ -31,7 +36,7 @@ function iconeVariacao(pct){
   const cor = pct > 0 ? "text-tertiary" : pct < 0 ? "text-error" : "text-outline";
   const icone = pct > 0 ? "arrow_upward" : pct < 0 ? "arrow_downward" : "remove";
   return `<span class="font-body-sm ${cor} flex items-center justify-end gap-1">
-    <span class="material-symbols-outlined text-sm">${icone}</span>${Math.abs(pct).toFixed(1)}%
+    <span class="material-symbols-outlined text-sm">${icone}</span>${Math.abs(pct).toFixed(1).replace(".", ",")}%
   </span>`;
 }
 
@@ -40,7 +45,11 @@ function debounce(fn, ms){
   return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), ms); };
 }
 
+// Cada ecrã chama isto ao abrir. Quem espera por dados compara `navegacao`
+// antes e depois, para uma resposta lenta não tapar o ecrã seguinte.
+let navegacao = 0;
 function definirAcoesCabecalho(html){
+  navegacao++;
   cabecalhoAcoesEl.innerHTML = html;
 }
 
@@ -57,10 +66,9 @@ function marcarNavAtiva(nome){
 document.querySelectorAll(".nav-item").forEach(btn => {
   btn.addEventListener("click", () => {
     const destino = btn.dataset.ecra;
-    if(destino === "pesquisar") mostrarPesquisa();
-    else if(destino === "colecao") mostrarColecao("colecao");
-    else if(destino === "venda") mostrarColecao("venda");
-    else if(destino === "future") mostrarColecao("future");
+    if(destino === "portefolio") mostrarPortefolio();
+    else if(destino === "inventario") mostrarInventario();
+    else if(destino === "pesquisar") mostrarPesquisa();
     else if(destino === "definicoes") mostrarDefinicoes();
   });
 });
@@ -157,7 +165,7 @@ function mostrarPesquisa(){
       const correspondencias = sets.filter(s => s.nome.toLowerCase().includes(termo)).slice(0, 8);
       if(!correspondencias.length){ sugestoesEl.classList.add("hidden"); sugestoesEl.innerHTML = ""; return; }
       sugestoesEl.innerHTML = correspondencias.map(s => `
-        <button type="button" class="sugestao-expansao w-full text-left px-md py-sm hover:bg-surface-container-highest transition-colors font-body-sm" data-id="${escaparAttr(s.id)}" data-nome="${escaparAttr(s.nome)}">
+        <button type="button" class="sugestao-expansao w-full text-left px-md py-sm hover:bg-surface-container-highest transition-colors font-body-sm" data-id="${escaparHTML(s.id)}" data-nome="${escaparHTML(s.nome)}">
           ${escaparHTML(s.nome)}${s.ano ? ` <span class="text-outline">(${s.ano})</span>` : ""}
         </button>
       `).join("");
@@ -216,6 +224,9 @@ async function executarPesquisa(){
       return;
     }
     resultados.innerHTML = `<div class="flex flex-col gap-sm pb-md">${lista.map(cartaoResultado).join("")}</div>`;
+    resultados.querySelectorAll(".resultado").forEach(btn => {
+      btn.addEventListener("click", () => mostrarDetalhe(btn.dataset.jogo, btn.dataset.id));
+    });
   }catch(e){
     resultados.innerHTML = `<div class="text-center text-error font-body-sm mt-xl">Não consegui pesquisar. Tenta outra vez.</div>`;
   }
@@ -223,8 +234,8 @@ async function executarPesquisa(){
 
 function cartaoResultado(c){
   return `
-    <button onclick="estado.origemDetalhe='pesquisar';mostrarDetalhe('${c.jogo}','${escaparAttr(c.id)}')"
-      class="glass-panel p-md rounded-xl flex items-center gap-md text-left hover:border-primary/40 transition-colors">
+    <button data-jogo="${c.jogo}" data-id="${escaparHTML(c.id)}"
+      class="resultado glass-panel p-md rounded-xl flex items-center gap-md text-left hover:border-primary/40 transition-colors">
       <div class="w-14 h-20 flex-shrink-0 bg-surface-container-lowest rounded overflow-hidden">
         ${c.imagem_pequena ? `<img class="w-full h-full object-cover" src="${c.imagem_pequena}" alt="">` : ""}
       </div>
@@ -245,15 +256,16 @@ function cartaoResultado(c){
    DETALHE DA CARTA
    ========================================================= */
 async function mostrarDetalhe(jogo, id){
-  definirAcoesCabecalho(`<button onclick="voltarDeDetalhe()" class="material-symbols-outlined text-primary hover:opacity-80 active:scale-95 transition-transform">arrow_back</button>`);
+  definirAcoesCabecalho(`<button onclick="mostrarPesquisa()" class="material-symbols-outlined text-primary hover:opacity-80 active:scale-95 transition-transform">arrow_back</button>`);
   document.querySelectorAll(".nav-item").forEach(btn => btn.classList.remove("text-primary", "bg-primary-container/20", "rounded-xl"));
 
+  const vez = navegacao;
   ecra.innerHTML = `<div class="text-center text-outline font-body-sm mt-xl">A carregar...</div>`;
+  window.scrollTo(0, 0);
   try{
     const dados = await pedidoAPI(`/api/carta?jogo=${jogo}&id=${encodeURIComponent(id)}`);
+    if(vez !== navegacao) return;
     const c = dados.carta;
-    let foilSelecionado = false;
-    let listaSelecionada = "colecao";
     ecra.innerHTML = `
       <section class="relative w-full flex items-center justify-center overflow-hidden py-lg px-container-padding">
         <div class="absolute inset-0 flex items-center justify-center opacity-30">
@@ -278,21 +290,16 @@ async function mostrarDetalhe(jogo, id){
           </div>` : ""}
         </div>
       </div>
-      ${c.preco_foil_eur != null ? `
-      <div class="px-container-padding mt-md flex gap-sm">
-        <button id="btn-normal" class="flex-1 py-2 rounded-lg font-body-sm font-semibold transition-colors">Normal</button>
-        <button id="btn-foil" class="flex-1 py-2 rounded-lg font-body-sm font-semibold transition-colors flex items-center justify-center gap-1"><span class="material-symbols-outlined text-[16px]">auto_awesome</span>Foil</button>
-      </div>` : ""}
       <section class="px-container-padding mt-md">
         <div class="grid grid-cols-3 gap-sm">
           <div class="glass-panel p-md rounded-xl flex flex-col items-center">
             <span class="font-data-label text-data-label text-outline uppercase tracking-wider">Preço</span>
-            <span id="preco-principal" class="font-price-display text-price-display text-primary mt-xs">${c.preco_estimado ? "≈" : ""}${formatarEUR(c.preco_eur)}</span>
+            <span class="font-price-display text-[16px] leading-6 text-primary mt-xs whitespace-nowrap">${c.preco_estimado ? "≈" : ""}${formatarEUR(c.preco_eur)}</span>
             ${c.preco_estimado ? `<span class="font-data-label text-[9px] text-outline mt-1">conv. de USD</span>` : ""}
           </div>
           <div class="glass-panel p-md rounded-xl flex flex-col items-center">
-            <span class="font-data-label text-data-label text-outline uppercase tracking-wider">Mín.</span>
-            <span class="font-price-display text-[16px] leading-6 text-on-surface mt-xs">${formatarEUR(c.preco_baixo_eur)}</span>
+            <span class="font-data-label text-data-label text-outline uppercase tracking-wider">${c.jogo === "pokemon" ? "Reverse" : "Foil"}</span>
+            <span class="font-price-display text-[16px] leading-6 text-on-surface mt-xs whitespace-nowrap">${formatarEUR(c.preco_foil_eur)}</span>
           </div>
           <div class="glass-panel p-md rounded-xl flex flex-col items-center">
             <span class="font-data-label text-data-label text-outline uppercase tracking-wider">Variação</span>
@@ -301,57 +308,27 @@ async function mostrarDetalhe(jogo, id){
         </div>
       </section>
       ${graficoTendencia(c.historico)}
-      <div class="spacer-nav-safe"></div>
-      <div class="fixed bottom-nav-safe left-0 w-full px-container-padding z-40">
-        <div class="flex gap-sm mb-sm">
-          <button id="btn-lista-colecao" class="flex-1 py-2 rounded-lg font-body-sm font-semibold transition-colors">Premium</button>
-          <button id="btn-lista-venda" class="flex-1 py-2 rounded-lg font-body-sm font-semibold transition-colors flex items-center justify-center gap-1"><span class="material-symbols-outlined text-[16px]">sell</span>Venda</button>
-          <button id="btn-lista-future" class="flex-1 py-2 rounded-lg font-body-sm font-semibold transition-colors flex items-center justify-center gap-1"><span class="material-symbols-outlined text-[16px]">upcoming</span>Future</button>
-        </div>
-        <button id="btn-adicionar" class="w-full h-14 bg-primary-container text-on-primary-container font-headline-md text-[18px] rounded-xl flex items-center justify-center gap-sm shadow-xl active:scale-95 transition-transform">
-          <span class="material-symbols-outlined">library_add</span>
-          <span id="btn-adicionar-label">Adicionar à coleção</span>
-        </button>
-      </div>
+      <section class="px-container-padding mt-lg pb-lg">
+        <h3 class="font-headline-md text-[18px] text-on-surface mb-md">Adicionar ao inventário</h3>
+        ${formularioExemplar({ jogo: c.jogo, categoria: estado.ultimaCategoria || "hold", foil: c.preco_eur == null && c.preco_foil_eur != null }, "Adicionar")}
+      </section>
     `;
-    const ativoClasses = ["bg-primary", "text-on-primary"];
-    const inativoClasses = ["bg-surface-container-high", "text-on-surface", "border", "border-white/5"];
-    if(c.preco_foil_eur != null){
-      const btnNormal = document.getElementById("btn-normal");
-      const btnFoil = document.getElementById("btn-foil");
-      const precoEl = document.getElementById("preco-principal");
-      const pintarToggleFoil = () => {
-        btnNormal.className = "flex-1 py-2 rounded-lg font-body-sm font-semibold transition-colors " + (!foilSelecionado ? ativoClasses.join(" ") : inativoClasses.join(" "));
-        btnFoil.className = "flex-1 py-2 rounded-lg font-body-sm font-semibold transition-colors flex items-center justify-center gap-1 " + (foilSelecionado ? ativoClasses.join(" ") : inativoClasses.join(" "));
-        precoEl.textContent = formatarEUR(foilSelecionado ? c.preco_foil_eur : c.preco_eur);
-      };
-      btnNormal.addEventListener("click", () => { foilSelecionado = false; pintarToggleFoil(); });
-      btnFoil.addEventListener("click", () => { foilSelecionado = true; pintarToggleFoil(); });
-      pintarToggleFoil();
-    }
-    const btnListaColecao = document.getElementById("btn-lista-colecao");
-    const btnListaVenda = document.getElementById("btn-lista-venda");
-    const btnListaFuture = document.getElementById("btn-lista-future");
-    const labelAdicionar = document.getElementById("btn-adicionar-label");
-    const pintarToggleLista = () => {
-      btnListaColecao.className = "flex-1 py-2 rounded-lg font-body-sm font-semibold transition-colors " + (listaSelecionada === "colecao" ? ativoClasses.join(" ") : inativoClasses.join(" "));
-      btnListaVenda.className = "flex-1 py-2 rounded-lg font-body-sm font-semibold transition-colors flex items-center justify-center gap-1 " + (listaSelecionada === "venda" ? ativoClasses.join(" ") : inativoClasses.join(" "));
-      btnListaFuture.className = "flex-1 py-2 rounded-lg font-body-sm font-semibold transition-colors flex items-center justify-center gap-1 " + (listaSelecionada === "future" ? ativoClasses.join(" ") : inativoClasses.join(" "));
-      labelAdicionar.textContent = listaSelecionada === "venda" ? "Adicionar à venda" : listaSelecionada === "future" ? "Adicionar ao Future" : "Adicionar ao Premium";
-    };
-    btnListaColecao.addEventListener("click", () => { listaSelecionada = "colecao"; pintarToggleLista(); });
-    btnListaVenda.addEventListener("click", () => { listaSelecionada = "venda"; pintarToggleLista(); });
-    btnListaFuture.addEventListener("click", () => { listaSelecionada = "future"; pintarToggleLista(); });
-    pintarToggleLista();
-    document.getElementById("btn-adicionar").addEventListener("click", () => adicionarACollecao(c, foilSelecionado, listaSelecionada));
+    ligarFormularioExemplar(async (campos) => {
+      await pedidoAPI("/api/inventario", {
+        method: "POST",
+        body: JSON.stringify({
+          ...campos,
+          jogo: c.jogo, provider_id: c.id, nome: c.nome, set_nome: c.set_nome,
+          numero: c.numero, raridade: c.raridade, ano: c.ano, imagem: c.imagem,
+        }),
+      });
+      estado.ultimaCategoria = campos.categoria;
+      return "Adicionada!";
+    });
   }catch(e){
+    if(vez !== navegacao || e.message === "sessao-invalida") return;
     ecra.innerHTML = `<div class="text-center text-error font-body-sm mt-xl">Não consegui carregar esta carta.</div>`;
   }
-}
-
-function voltarDeDetalhe(){
-  if(estado.origemDetalhe === "colecao") mostrarColecao();
-  else mostrarPesquisa();
 }
 
 // Só a Cardmarket (via pokemontcg.io) expõe algo parecido com histórico —
@@ -387,170 +364,6 @@ function graficoTendencia(historico){
   `;
 }
 
-async function adicionarACollecao(c, foil, lista){
-  const btn = document.getElementById("btn-adicionar");
-  const original = btn.innerHTML;
-  try{
-    await pedidoAPI("/api/colecao", {
-      method: "POST",
-      body: JSON.stringify({
-        jogo: c.jogo,
-        provider_id: c.id,
-        nome: c.nome,
-        set_nome: c.set_nome,
-        numero: c.numero,
-        raridade: c.raridade,
-        ano: c.ano,
-        foil: !!foil,
-        lista: ["venda", "future"].includes(lista) ? lista : "colecao",
-        imagem: c.imagem,
-        preco_eur: foil ? c.preco_foil_eur : c.preco_eur,
-      }),
-    });
-    btn.innerHTML = `<span class="material-symbols-outlined">check_circle</span> Adicionada!`;
-    btn.classList.replace("bg-primary-container", "bg-tertiary-container");
-    setTimeout(() => {
-      btn.innerHTML = original;
-      btn.classList.replace("bg-tertiary-container", "bg-primary-container");
-    }, 2000);
-  }catch(e){
-    alert("Não consegui adicionar à coleção.");
-  }
-}
-
-/* =========================================================
-   A MINHA COLEÇÃO
-   ========================================================= */
-function ordenarItens(lista, ordem, direcao){
-  const copia = [...lista];
-  const cresc = direcao === "asc";
-  if(ordem === "ano") return copia.sort((a,b) => cresc ? (a.ano ?? Infinity) - (b.ano ?? Infinity) : (b.ano ?? -Infinity) - (a.ano ?? -Infinity));
-  if(ordem === "valor") return copia.sort((a,b) => cresc ? (Number(a.preco_atual_eur) || 0) - (Number(b.preco_atual_eur) || 0) : (Number(b.preco_atual_eur) || 0) - (Number(a.preco_atual_eur) || 0));
-  if(ordem === "recentes" && cresc) return copia.reverse();
-  return copia; // "recentes" descendente: já vem ordenado por criado_em desc da API
-}
-
-async function mostrarColecao(tipoLista, filtro, ordem, direcao){
-  tipoLista = tipoLista || estado.tipoLista || "colecao";
-  filtro = filtro || estado.filtroColecao || "todos";
-  ordem = ordem || estado.ordemColecao || "recentes";
-  direcao = direcao || estado.direcaoColecao || "desc";
-  estado.tipoLista = tipoLista;
-  estado.filtroColecao = filtro;
-  estado.ordemColecao = ordem;
-  estado.direcaoColecao = direcao;
-  const titulo = tipoLista === "venda" ? "Valor a vender" : tipoLista === "future" ? "Valor Future" : "Valor Premium";
-  marcarNavAtiva(tipoLista);
-  definirAcoesCabecalho(`<button onclick="sair()" class="material-symbols-outlined text-primary hover:opacity-80 active:scale-95 transition-transform" title="Sair">logout</button>`);
-
-  ecra.innerHTML = `<div class="text-center text-outline font-body-sm mt-xl px-md">A carregar...</div>`;
-  try{
-    const dados = await pedidoAPI(`/api/colecao?lista=${tipoLista}`);
-    const itens = dados.colecao || [];
-    const filtrados = ordenarItens(filtro === "todos" ? itens : itens.filter(i => i.jogo === filtro), ordem, direcao);
-
-    const valorTotal = itens.reduce((s, i) => s + (Number(i.preco_atual_eur) || 0), 0);
-    const valorAnteriorTotal = itens.reduce((s, i) => s + (Number(i.preco_anterior_eur ?? i.preco_atual_eur) || 0), 0);
-    const variacaoTotal = valorAnteriorTotal ? ((valorTotal - valorAnteriorTotal) / valorAnteriorTotal) * 100 : null;
-    const contagemPokemon = itens.filter(i => i.jogo === "pokemon").length;
-    const contagemMagic = itens.filter(i => i.jogo === "magic").length;
-    const valorPokemon = itens.filter(i => i.jogo === "pokemon").reduce((s, i) => s + (Number(i.preco_atual_eur) || 0), 0);
-    const valorMagic = itens.filter(i => i.jogo === "magic").reduce((s, i) => s + (Number(i.preco_atual_eur) || 0), 0);
-    const valorAnteriorPokemon = itens.filter(i => i.jogo === "pokemon").reduce((s, i) => s + (Number(i.preco_anterior_eur ?? i.preco_atual_eur) || 0), 0);
-    const valorAnteriorMagic = itens.filter(i => i.jogo === "magic").reduce((s, i) => s + (Number(i.preco_anterior_eur ?? i.preco_atual_eur) || 0), 0);
-    const variacaoPokemon = valorAnteriorPokemon ? ((valorPokemon - valorAnteriorPokemon) / valorAnteriorPokemon) * 100 : null;
-    const variacaoMagic = valorAnteriorMagic ? ((valorMagic - valorAnteriorMagic) / valorAnteriorMagic) * 100 : null;
-
-    ecra.innerHTML = `
-      <div class="px-md mt-md">
-        <section class="mb-lg">
-          <div class="glass-panel rounded-xl p-lg">
-            <p class="font-data-label text-data-label text-on-surface-variant uppercase tracking-widest mb-xs">${titulo}</p>
-            <div class="flex items-center gap-sm">
-              <span class="font-price-display text-4xl text-primary">${formatarEUR(valorTotal)}</span>
-              ${iconeVariacao(variacaoTotal)}
-            </div>
-            <div class="mt-md flex gap-lg">
-              <div>
-                <p class="font-data-label text-[10px] text-outline uppercase">Pokémon</p>
-                <p class="font-headline-md text-headline-md">${contagemPokemon}</p>
-                <div class="flex items-center gap-xs">
-                  <p class="font-body-sm text-on-surface-variant">${formatarEUR(valorPokemon)}</p>
-                  ${iconeVariacao(variacaoPokemon)}
-                </div>
-              </div>
-              <div class="border-l border-white/10 pl-lg">
-                <p class="font-data-label text-[10px] text-outline uppercase">Magic</p>
-                <p class="font-headline-md text-headline-md">${contagemMagic}</p>
-                <div class="flex items-center gap-xs">
-                  <p class="font-body-sm text-on-surface-variant">${formatarEUR(valorMagic)}</p>
-                  ${iconeVariacao(variacaoMagic)}
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-        <section class="flex gap-sm overflow-x-auto pb-md no-scrollbar mb-sm">
-          ${["todos","pokemon","magic"].map(f => `
-            <button onclick="mostrarColecao('${tipoLista}','${f}','${ordem}','${direcao}')" class="px-md py-sm ${filtro===f ? "bg-primary text-on-primary" : "bg-surface-container-high text-on-surface border border-white/5"} font-body-sm rounded-full whitespace-nowrap transition-colors">
-              ${f === "todos" ? "Todos" : f === "pokemon" ? "Pokémon" : "Magic"}
-            </button>
-          `).join("")}
-        </section>
-        <section class="flex items-center gap-sm overflow-x-auto pb-md no-scrollbar mb-md">
-          <span class="material-symbols-outlined text-outline text-[18px] flex-shrink-0">sort</span>
-          ${[["recentes","Recentes"],["ano","Ano"],["valor","Valor"]].map(([o,rotulo]) => {
-            const ativo = ordem === o;
-            const novaDirecao = ativo ? (direcao === "asc" ? "desc" : "asc") : "desc";
-            return `
-            <button onclick="mostrarColecao('${tipoLista}','${filtro}','${o}','${novaDirecao}')" class="px-md py-xs ${ativo ? "bg-primary text-on-primary" : "bg-surface-container-high text-on-surface border border-white/5"} font-body-sm text-[13px] rounded-full whitespace-nowrap transition-colors flex items-center gap-1">
-              ${rotulo}
-              ${ativo ? `<span class="material-symbols-outlined text-[14px]">${direcao === "asc" ? "arrow_upward" : "arrow_downward"}</span>` : ""}
-            </button>
-          `;}).join("")}
-        </section>
-        <section>
-          ${filtrados.length ? `<div class="grid grid-cols-1 gap-md pb-md">${filtrados.map(itemColecao).join("")}</div>` : `<div class="text-center text-outline font-body-sm mt-xl">Ainda não tens cartas ${filtro !== "todos" ? "deste jogo " : ""}${tipoLista === "venda" ? "para vender" : tipoLista === "future" ? "no Future" : "no Premium"}.</div>`}
-        </section>
-      </div>
-    `;
-  }catch(e){
-    ecra.innerHTML = `<div class="text-center text-error font-body-sm mt-xl px-md">Não consegui carregar a coleção.</div>`;
-  }
-}
-
-function itemColecao(i){
-  const variacao = i.preco_anterior_eur ? ((i.preco_atual_eur - i.preco_anterior_eur) / i.preco_anterior_eur) * 100 : null;
-  return `
-    <div class="glass-panel p-md rounded-xl flex gap-md items-center group">
-      <button onclick="estado.origemDetalhe='colecao';mostrarDetalhe('${i.jogo}','${escaparAttr(i.provider_id)}')" class="relative w-16 h-24 flex-shrink-0 bg-surface-container-lowest rounded overflow-hidden">
-        ${i.imagem ? `<img class="w-full h-full object-cover" src="${i.imagem}" alt="">` : ""}
-      </button>
-      <button onclick="estado.origemDetalhe='colecao';mostrarDetalhe('${i.jogo}','${escaparAttr(i.provider_id)}')" class="flex-grow flex flex-col justify-between h-24 text-left min-w-0">
-        <div>
-          <h3 class="font-headline-md text-[16px] text-on-surface truncate group-hover:text-primary transition-colors">${escaparHTML(i.nome)}${i.foil ? ` <span class="material-symbols-outlined text-[14px] text-secondary align-middle" title="Foil">auto_awesome</span>` : ""}</h3>
-          <p class="font-body-sm text-on-surface-variant truncate">${i.raridade ? escaparHTML(i.raridade) + " • " : ""}${escaparHTML(i.set_nome)}${i.ano ? " • " + i.ano : ""}${i.numero ? " • " + escaparHTML(i.numero) : ""}</p>
-        </div>
-        <div class="flex items-center gap-xs">
-          <p class="font-price-display text-[16px] text-on-surface">${formatarEUR(i.preco_atual_eur)}</p>
-          ${iconeVariacao(variacao)}
-        </div>
-      </button>
-      <button onclick="removerDaColecao('${i.id}')" class="material-symbols-outlined text-outline hover:text-error transition-colors flex-shrink-0" title="Remover">delete</button>
-    </div>
-  `;
-}
-
-async function removerDaColecao(id){
-  if(!confirm("Remover esta carta da coleção?")) return;
-  try{
-    await pedidoAPI("/api/colecao", { method: "DELETE", body: JSON.stringify({ id }) });
-    mostrarColecao();
-  }catch(e){
-    alert("Não consegui remover.");
-  }
-}
-
 /* =========================================================
    DEFINIÇÕES
    ========================================================= */
@@ -566,6 +379,7 @@ function mostrarDefinicoes(){
         <div class="space-y-sm">
           ${linhaJogo("Pokémon TCG", "Preços via pokemontcg.io (Cardmarket)", true, true)}
           ${linhaJogo("Magic: The Gathering", "Preços via Scryfall (Cardmarket)", true, true)}
+          ${linhaJogo("Cyberpunk 2077", "Futuramente", false, false)}
           ${linhaJogo("Yu-Gi-Oh!", "Brevemente", false, false)}
         </div>
       </section>
@@ -584,7 +398,7 @@ function mostrarDefinicoes(){
         <span class="material-symbols-outlined">logout</span> Sair
       </button>
       <footer class="text-center pt-xl pb-md">
-        <p class="font-data-label text-data-label text-outline uppercase tracking-[0.2em]">TCG Scanner v1</p>
+        <p class="font-data-label text-data-label text-outline uppercase tracking-[0.2em]">TCG Portfolio</p>
       </footer>
     </div>
   `;
@@ -607,12 +421,7 @@ function linhaJogo(nome, nota, ativo, disponivel){
 
 /* ---------- escape helpers ---------- */
 function escaparHTML(texto){
-  const div = document.createElement("div");
-  div.textContent = String(texto ?? "");
-  return div.innerHTML;
+  const mapa = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+  return String(texto ?? "").replace(/[&<>"']/g, c => mapa[c]);
 }
-function escaparAttr(texto){
-  return String(texto ?? "").replace(/'/g, "\\'");
-}
-
-iniciarApp();
+// iniciarApp() é chamado em index.html, depois de todos os ecrãs carregarem.

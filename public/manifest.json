@@ -1,7 +1,7 @@
 {
-  "name": "TCG Scanner",
-  "short_name": "TCG Scanner",
-  "description": "Pesquisa e coleção pessoal de cartas Pokémon e Magic com preços da Cardmarket.",
+  "name": "TCG Portfolio",
+  "short_name": "TCG Portfolio",
+  "description": "Portefólio pessoal de cartas Pokémon e Magic com preços da Cardmarket.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

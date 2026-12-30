@@ -76,3 +76,9 @@ body {
 .pt-safe { padding-top: env(safe-area-inset-top, 0px) !important; }
 .bottom-nav-safe { bottom: calc(5rem + env(safe-area-inset-bottom, 0px) + 12px) !important; }
 .spacer-nav-safe { height: calc(13rem + env(safe-area-inset-bottom, 0px)) !important; }
+
+/* Gráficos e formulário do inventário */
+.grafico-eixo { font: 10px Inter, sans-serif; fill: #ccc3d8; font-variant-numeric: tabular-nums; }
+.grafico:focus-visible { outline: 2px solid #d2bbff; outline-offset: 2px; border-radius: 4px; }
+.opcao-categoria:has(input:checked) { border-color: #d2bbff; background: #2d3449; }
+.opcao-categoria:has(input:focus-visible) { outline: 2px solid #d2bbff; }

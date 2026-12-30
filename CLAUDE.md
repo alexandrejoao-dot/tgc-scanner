@@ -4,7 +4,9 @@ Contexto para o Claude Code (e outros LLMs) que trabalharem neste repositório.
 
 ## O que é este projeto
 
-**TCG Scanner** é uma app pessoal (v1, sem contas) para pesquisar cartas de **Pokémon** e **Magic: The Gathering** e guardar uma coleção com o valor acompanhado em euros (preços da Cardmarket).
+**TCG Portfolio** (antes TCG Scanner) é uma app pessoal, sem contas, para gerir um portefólio de cartas de **Pokémon** e **Magic: The Gathering** em euros (preços da Cardmarket): o que manter, acompanhar, vender e procurar.
+
+Fases: 1) inventário, dashboard e histórico de preços (feita); 2) watchlist com preço-alvo, data de revisão e notificações no iPhone; 3) fluxo de vendas e rentabilidade; 4) assistente de IA, com sugestões sempre sujeitas a aprovação; 5) scanner por fotografia. Cyberpunk 2077 entra quando houver fonte de preços.
 
 Nasceu a partir de 4 mockups gerados no Stitch (`~/Projects/TGC/stitch_tcg_price_scanner/`) com um tema visual "Cyber-Scanner" (glassmorphism, tema escuro, acentos neon roxo/verde/azul). O ecrã de "scan por câmara" do mock original foi substituído por pesquisa manual de texto — reconhecimento de imagem está fora de âmbito da v1.
 
@@ -15,6 +17,16 @@ Nasceu a partir de 4 mockups gerados no Stitch (`~/Projects/TGC/stitch_tcg_price
 - **Uso pessoal, um único PIN de acesso partilhado** (`ACCESS_PIN` no ambiente, comparado diretamente em `lib/auth.js` — não é um PIN por utilizador nem está guardado em BD). Não introduzir contas/multi-utilizador sem alinhar primeiro — é uma mudança de arquitetura, não um ajuste pequeno.
 - **O visual "Cyber-Scanner"** (paleta escura, `glass-panel`, tipografia Hanken Grotesk/Inter/JetBrains Mono) foi extraído fielmente dos mocks originais — não alterar sem pedido explícito.
 
+## Regras do portefólio
+
+Vivem todas em `lib/portefolio.js`, com testes em `test/` (`npm test`):
+
+- Categorias: Diamond, Hold, Watch, Sell e Collection. **A Collection não entra no valor financeiro.**
+- A avaliação manual prevalece sobre o preço de mercado.
+- Estado abaixo de EX sem avaliação manual fica **fora dos totais** (o preço de mercado é de cartas em bom estado).
+- `foil` em Pokémon significa reverse holo.
+- `precos_historico` guarda um preço por carta+acabamento e por dia; `portefolio_historico` guarda o valor diário por categoria.
+
 ## Arquitetura
 
 ```
@@ -22,14 +34,18 @@ public/                frontend estático (servido pela Vercel a partir daqui)
   index.html             casca da app: cabeçalho, #ecra (conteúdo dinâmico), nav inferior
   css/style.css          classes custom extraídas dos mocks (glass-panel, scan-line, toggle switch...)
   js/sessao.js           PIN de acesso, sessão em localStorage, helper pedidoAPI()
-  js/app.js              os 4 ecrãs: pesquisar, detalhe da carta, coleção, definições
+  js/app.js              navegação, pesquisa, detalhe da carta, definições
+  js/portefolio.js       dashboard
+  js/inventario.js       lista, ficha do exemplar e formulário partilhado
+  js/grafico.js          gráfico de linha em SVG
 
 api/                   funções serverless (Node, Vercel Functions)
   entrar.js               POST verifica o ACCESS_PIN, emite token de sessão (JWT, 30 dias)
   pesquisar.js             GET ?jogo=pokemon|magic&q=... -> roteia para pokemontcg.io ou Scryfall
   carta.js                 GET ?jogo=...&id=... -> detalhe de uma carta
-  colecao.js                GET/POST/DELETE -> coleção pessoal no Supabase; o GET atualiza os
-                            preços em direto (best-effort) e desloca preco_atual->preco_anterior
+  inventario.js            GET/POST/PATCH/DELETE -> exemplares do inventário
+  portefolio.js            GET ?dias=30|90|365 -> totais, evolução e movimentos
+  atualizar.js             GET (cron diário, CRON_SECRET) / POST (botão) -> atualiza preços
 
 lib/                   código partilhado
   supabase.js             cliente Supabase (service role — nunca exposto ao cliente)
@@ -37,7 +53,11 @@ lib/                   código partilhado
   pokemontcg.js            wrapper para api.pokemontcg.io/v2 — normaliza para a forma comum
   scryfall.js              wrapper para api.scryfall.com — normaliza para a mesma forma
 
-supabase/schema.sql    tabela colecao (jogo, provider_id, nome, set, número, preços em EUR)
+  portefolio.js            regras de avaliação, totais e validação
+  precos.js                atualização de preços e fotografia diária
+
+supabase/migration_portfolio.sql   tabelas atuais (exemplares, precos_historico, portefolio_historico)
+supabase/schema.sql                tabela antiga "colecao", já não usada pela app
 ```
 
 Ambas as fontes de preço são normalizadas para a mesma forma (`{jogo, id, nome, set_nome, numero, raridade, imagem, preco_eur, preco_baixo_eur, preco_usd, variacao_pct}`) antes de chegarem ao frontend — o `js/app.js` não sabe (nem precisa saber) de onde veio cada carta.

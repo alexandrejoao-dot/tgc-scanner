@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="TCG Scanner">
+<meta name="apple-mobile-web-app-title" content="TCG Portfolio">
 <meta name="theme-color" content="#0b1326">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="icons/icon-512.png" type="image/png">
-<title>TCG Scanner</title>
+<title>TCG Portfolio</title>
 <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Hanken+Grotesk:wght@600;700;800&family=JetBrains+Mono:wght@500;700&family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
@@ -62,7 +62,7 @@
 <body class="bg-background text-on-surface font-body-lg min-h-screen flex flex-col">
 <header class="flex justify-between items-center px-gutter w-full min-h-16 z-50 sticky top-0 pt-safe bg-surface/80 backdrop-blur-xl border-b border-white/10">
   <div class="flex items-center gap-md">
-    <h1 class="font-headline-md text-headline-md font-bold tracking-tighter text-primary">TCG SCANNER</h1>
+    <h1 class="font-headline-md text-headline-md font-bold tracking-tighter text-primary">TCG PORTFOLIO</h1>
   </div>
   <div id="cabecalho-acoes" class="flex items-center gap-sm"></div>
 </header>
@@ -70,21 +70,17 @@
 <main id="ecra" class="flex-1 pb-28"></main>
 
 <nav id="nav-inferior" class="fixed bottom-0 w-full z-50 hidden justify-around items-center px-4 py-2 pb-safe bg-surface/80 backdrop-blur-xl border-t border-white/10 shadow-[0_-4px_20px_rgba(0,0,0,0.5)] rounded-t-xl">
-  <button class="nav-item flex flex-col items-center justify-center px-2 py-1 transition-colors active:scale-90 transition-transform" data-ecra="pesquisar">
-    <span class="material-symbols-outlined">filter_center_focus</span>
-    <span class="font-body-sm text-body-sm">Pesquisar</span>
+  <button class="nav-item flex flex-col items-center justify-center px-2 py-1 transition-colors active:scale-90 transition-transform" data-ecra="portefolio">
+    <span class="material-symbols-outlined">monitoring</span>
+    <span class="font-body-sm text-body-sm">Portefólio</span>
   </button>
-  <button class="nav-item flex flex-col items-center justify-center px-2 py-1 transition-colors active:scale-90 transition-transform" data-ecra="colecao">
+  <button class="nav-item flex flex-col items-center justify-center px-2 py-1 transition-colors active:scale-90 transition-transform" data-ecra="inventario">
     <span class="material-symbols-outlined">style</span>
-    <span class="font-body-sm text-body-sm">Premium</span>
+    <span class="font-body-sm text-body-sm">Inventário</span>
   </button>
-  <button class="nav-item flex flex-col items-center justify-center px-2 py-1 transition-colors active:scale-90 transition-transform" data-ecra="venda">
-    <span class="material-symbols-outlined">sell</span>
-    <span class="font-body-sm text-body-sm">Venda</span>
-  </button>
-  <button class="nav-item flex flex-col items-center justify-center px-2 py-1 transition-colors active:scale-90 transition-transform" data-ecra="future">
-    <span class="material-symbols-outlined">upcoming</span>
-    <span class="font-body-sm text-body-sm">Future</span>
+  <button class="nav-item flex flex-col items-center justify-center px-2 py-1 transition-colors active:scale-90 transition-transform" data-ecra="pesquisar">
+    <span class="material-symbols-outlined">search</span>
+    <span class="font-body-sm text-body-sm">Pesquisar</span>
   </button>
   <button class="nav-item flex flex-col items-center justify-center px-2 py-1 transition-colors active:scale-90 transition-transform" data-ecra="definicoes">
     <span class="material-symbols-outlined">settings</span>
@@ -93,6 +89,10 @@
 </nav>
 
 <script src="js/sessao.js"></script>
+<script src="js/grafico.js"></script>
 <script src="js/app.js"></script>
+<script src="js/inventario.js"></script>
+<script src="js/portefolio.js"></script>
+<script>iniciarApp();</script>
 </body>
 </html>
