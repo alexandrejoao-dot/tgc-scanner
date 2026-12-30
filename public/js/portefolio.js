@@ -106,7 +106,7 @@ async function mostrarPortefolio(){
       const res = await pedidoAPI("/api/atualizar", { method: "POST" });
       if(!estadoEl.isConnected) return; // entretanto mudou de ecrã
       if(res.falhas.length){
-        estadoEl.textContent = `Sem resposta da fonte de ${res.falhas.map(j => JOGOS[j]).join(" e ")}. Mantive os preços anteriores.`;
+        estadoEl.textContent = `A fonte de ${res.falhas.map(j => JOGOS[j]).join(" e ")} não respondeu a tudo. Mantive os preços anteriores nessas cartas.`;
         e.target.disabled = false;
       }else mostrarPortefolio();
     }catch(err){
