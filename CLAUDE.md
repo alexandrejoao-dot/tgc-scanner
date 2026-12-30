@@ -13,7 +13,8 @@ Nasceu a partir de 4 mockups gerados no Stitch (`~/Projects/TGC/stitch_tcg_price
 ## Decisões que não se tocam sem confirmar com o utilizador
 
 - **A API oficial da Cardmarket está fechada a novos pedidos.** Os preços vêm de duas fontes gratuitas que já os expõem em EUR (derivados da Cardmarket): **pokemontcg.io** (`lib/pokemontcg.js`, campo `cardmarket.prices`) e **Scryfall** (`lib/scryfall.js`, campo `prices.eur`). Antes de trocar de fonte, confirma com o utilizador.
-- **Só Pokémon e Magic estão ativos.** Yu-Gi-Oh! aparece em Definições como "brevemente" — não ligar sem antes decidir de onde viriam os preços (não há fonte gratuita e fiável identificada ainda).
+- **Só Pokémon e Magic estão ativos.** Cyberpunk 2077 aparece em Definições como "futuramente"; não ligar sem fonte de preços. O utilizador não quer Yu-Gi-Oh!.
+- **A app é sempre em EUR.** Não acrescentar escolha de moeda.
 - **Uso pessoal, um único PIN de acesso partilhado** (`ACCESS_PIN` no ambiente, comparado diretamente em `lib/auth.js` — não é um PIN por utilizador nem está guardado em BD). Não introduzir contas/multi-utilizador sem alinhar primeiro — é uma mudança de arquitetura, não um ajuste pequeno.
 - **O visual "Cyber-Scanner"** (paleta escura, `glass-panel`, tipografia Hanken Grotesk/Inter/JetBrains Mono) foi extraído fielmente dos mocks originais — não alterar sem pedido explícito.
 

@@ -380,18 +380,6 @@ function mostrarDefinicoes(){
           ${linhaJogo("Pokémon TCG", "Preços via pokemontcg.io (Cardmarket)", true, true)}
           ${linhaJogo("Magic: The Gathering", "Preços via Scryfall (Cardmarket)", true, true)}
           ${linhaJogo("Cyberpunk 2077", "Futuramente", false, false)}
-          ${linhaJogo("Yu-Gi-Oh!", "Brevemente", false, false)}
-        </div>
-      </section>
-      <section class="mb-xl">
-        <h3 class="font-headline-md text-headline-md text-on-surface mb-md">Moeda</h3>
-        <div class="glass-panel p-md rounded-xl">
-          <div class="flex gap-sm">
-            <button class="flex-1 py-2 rounded-lg bg-primary-container/20 border border-primary text-primary font-price-display text-price-display">EUR</button>
-            <button disabled class="flex-1 py-2 rounded-lg bg-surface-container-high border border-white/5 text-outline/50 font-price-display text-price-display cursor-not-allowed">USD</button>
-            <button disabled class="flex-1 py-2 rounded-lg bg-surface-container-high border border-white/5 text-outline/50 font-price-display text-price-display cursor-not-allowed">GBP</button>
-          </div>
-          <p class="font-body-sm text-outline mt-sm">Os preços vêm diretamente da Cardmarket, em euros.</p>
         </div>
       </section>
       <button onclick="sair()" class="w-full h-12 glass-panel text-error font-headline-md text-[16px] rounded-xl flex items-center justify-center gap-sm active:scale-95 transition-transform">
