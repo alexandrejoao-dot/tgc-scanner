@@ -1,9 +1,11 @@
 import { exigirSessao } from '../lib/auth.js';
 import { getSupabase, lerTudo } from '../lib/supabase.js';
-import { avaliar, hoje, validarExemplar } from '../lib/portefolio.js';
+import { avaliar, comVariacao, hoje, validarExemplar } from '../lib/portefolio.js';
 import { precoDaCarta, registarPrecos } from '../lib/precos.js';
 import { obterCartaPokemon } from '../lib/pokemontcg.js';
 import { obterCartaMagic } from '../lib/scryfall.js';
+
+const DIAS_VARIACAO = 7; // até onde procurar a atualização anterior
 
 // Preço atual da carta+acabamento, lido na fonte (não confia no browser).
 async function precoAtual({ jogo, provider_id, foil }) {
@@ -39,10 +41,17 @@ export default async function handler(req, res) {
     if (req.method === 'GET') {
       const id = req.query?.id;
       if (!id) {
-        const itens = await lerTudo(() =>
-          supabase.from('exemplares').select('*').order('criado_em', { ascending: false }).order('id')
-        );
-        res.status(200).json({ itens: itens.map(avaliar) });
+        const desde = new Date(Date.now() - DIAS_VARIACAO * 86400000).toISOString().slice(0, 10);
+        const [itens, precos] = await Promise.all([
+          lerTudo(() =>
+            supabase.from('exemplares').select('*').order('criado_em', { ascending: false }).order('id')
+          ),
+          lerTudo(() =>
+            supabase.from('precos_historico').select('*').gte('dia', desde)
+              .order('dia').order('jogo').order('provider_id').order('foil')
+          ),
+        ]);
+        res.status(200).json({ itens: comVariacao(itens.map(avaliar), precos) });
         return;
       }
       const { data: item, error } = await supabase.from('exemplares').select('*').eq('id', id).maybeSingle();
@@ -55,12 +64,12 @@ export default async function handler(req, res) {
         ? await lerTudo(() =>
             supabase
               .from('precos_historico')
-              .select('dia, preco_eur')
+              .select('*')
               .match({ jogo: item.jogo, provider_id: item.provider_id, foil: item.foil })
               .order('dia')
           )
         : [];
-      res.status(200).json({ item: avaliar(item), historico });
+      res.status(200).json({ item: comVariacao([avaliar(item)], historico)[0], historico });
       return;
     }
 

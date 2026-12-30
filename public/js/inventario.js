@@ -33,6 +33,14 @@ function textoValor(i){
   return `<span class="font-price-display text-[16px] text-on-surface whitespace-nowrap">${aprox}${formatarEUR(i.valor_total)}</span>`;
 }
 
+// Variação do preço de mercado: só faz sentido ao lado de um valor de mercado.
+const mostraVariacao = i => i.origem_valor === "mercado" && i.variacao && i.variacao.pct !== null;
+
+function textoVariacao(v){
+  if(!v.eur) return `<span class="text-on-surface-variant">Igual a ${formatarData(v.desde)}</span>`;
+  return `<span class="inline-flex items-center gap-sm">${iconeVariacao(v.pct)}<span>${v.eur > 0 ? "+" : ""}${formatarEUR(v.eur)}</span></span> <span class="text-outline">· desde ${formatarData(v.desde)}</span>`;
+}
+
 async function mostrarInventario(novosFiltros){
   Object.assign(filtros, novosFiltros || {});
   marcarNavAtiva("inventario");
@@ -56,6 +64,7 @@ async function mostrarInventario(novosFiltros){
           class="w-full bg-surface-container-high border border-white/10 rounded-xl pl-11 pr-md py-3 text-on-surface font-body-lg focus:outline-none focus:border-primary">
       </div>
       <div id="inv-filtros"></div>
+      <p id="inv-nota" class="font-body-sm text-[12px] text-on-surface-variant mb-sm empty:hidden"></p>
       <div id="inv-lista" class="grid grid-cols-1 gap-sm pb-md"></div>
     </div>`;
   document.getElementById("inv-texto").addEventListener("input", e => { filtros.texto = e.target.value; pintarInventario(itens); });
@@ -111,6 +120,9 @@ function pintarInventario(itens){
   }[filtros.ordem];
   visiveis.sort((a, b) => filtros.direcao === "asc" ? comparar(a, b) : comparar(b, a));
 
+  const comparados = visiveis.filter(mostraVariacao).map(i => i.variacao.desde).sort();
+  document.getElementById("inv-nota").textContent = comparados.length
+    ? `As setas comparam o preço de mercado com a atualização anterior (${formatarData(comparados.at(-1))}).` : "";
   const listaEl = document.getElementById("inv-lista");
   listaEl.innerHTML = visiveis.length ? visiveis.map(linhaExemplar).join("")
     : itens.length ? `<div class="text-center text-outline font-body-sm mt-lg">Nenhuma carta com estes filtros.</div>`
@@ -133,7 +145,7 @@ function linhaExemplar(i){
           <span class="font-body-sm text-[12px] text-on-surface-variant whitespace-nowrap truncate">${i.estado || "Estado?"} · ${i.idioma || "Idioma?"}${i.foil ? ` · ${nomeFoil(i.jogo)}` : ""}</span>
         </div>
       </div>
-      <div class="text-right flex-shrink-0">${textoValor(i)}${i.origem_valor === "manual" ? `<p class="font-body-sm text-[11px] text-on-surface-variant">manual</p>` : ""}</div>
+      <div class="text-right flex-shrink-0">${textoValor(i)}${i.origem_valor === "manual" ? `<p class="font-body-sm text-[11px] text-on-surface-variant">manual</p>` : ""}${mostraVariacao(i) ? iconeVariacao(i.variacao.pct) : ""}</div>
     </button>`;
 }
 
@@ -175,6 +187,7 @@ async function mostrarFicha(id, voltar){
         ${avisos[i.origem_valor] ? `<p class="font-body-sm text-on-surface mt-md flex gap-sm"><span class="material-symbols-outlined text-[18px]">info</span>${avisos[i.origem_valor]}</p>` : ""}
         <div class="mt-md">
           ${linha("Preço de mercado", `${i.preco_estimado ? "≈" : ""}${formatarEUR(i.preco_mercado_eur)}${i.preco_mercado_em ? ` <span class="text-outline">· ${formatarData(i.preco_mercado_em)}</span>` : ""}`)}
+          ${i.variacao ? linha("Desde a última atualização", textoVariacao(i.variacao)) : ""}
           ${i.avaliacao_manual_eur != null ? linha("Avaliação manual", `${formatarEUR(i.avaliacao_manual_eur)}${i.avaliacao_manual_em ? ` <span class="text-outline">· ${formatarData(i.avaliacao_manual_em)}</span>` : ""}`) : ""}
           ${i.valor_inicial_eur != null ? linha("Valor inicial", `${formatarEUR(i.valor_inicial_eur)}${i.valor_inicial_em ? ` <span class="text-outline">· ${formatarData(i.valor_inicial_em)}</span>` : ""}`) : ""}
           ${i.quantidade > 1 ? linha("Quantidade", i.quantidade) : ""}

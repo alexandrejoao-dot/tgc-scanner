@@ -36,7 +36,7 @@ function iconeVariacao(pct){
   const cor = pct > 0 ? "text-tertiary" : pct < 0 ? "text-error" : "text-outline";
   const icone = pct > 0 ? "arrow_upward" : pct < 0 ? "arrow_downward" : "remove";
   return `<span class="font-body-sm ${cor} flex items-center justify-end gap-1">
-    <span class="material-symbols-outlined text-sm">${icone}</span>${Math.abs(pct).toFixed(1).replace(".", ",")}%
+    <span class="material-symbols-outlined text-sm" aria-hidden="true">${icone}</span><span class="sr-only">${pct > 0 ? "Subiu" : pct < 0 ? "Desceu" : "Igual"}</span>${Math.abs(pct).toFixed(1).replace(".", ",")}%
   </span>`;
 }
 

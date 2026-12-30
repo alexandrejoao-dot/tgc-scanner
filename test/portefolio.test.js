@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { avaliar, movimentos, resumir, validarExemplar } from '../lib/portefolio.js';
+import { avaliar, comVariacao, movimentos, resumir, validarExemplar } from '../lib/portefolio.js';
 
 const item = (extra) => ({
   id: 'x', jogo: 'magic', provider_id: 'a', nome: 'Carta', foil: false, estado: 'NM', quantidade: 1,
@@ -52,4 +52,15 @@ test('validação recusa valores inválidos e ignora campos desconhecidos', () =
   assert.ok(validarExemplar({ avaliacao_manual_eur: 'abc' }, { parcial: true }).erro);
   assert.ok(validarExemplar({ categoria: 'bulk' }, { parcial: true }).erro);
   assert.deepEqual(validarExemplar({ id: 1, preco_mercado_eur: 9, categoria: 'sell' }, { parcial: true }).dados, { categoria: 'sell' });
+});
+
+test('a variação compara com o dia de atualização anterior, por acabamento', () => {
+  const h = (dia, preco_eur, foil = false) => ({ jogo: 'magic', provider_id: 'a', foil, dia, preco_eur });
+  const em = { preco_mercado_em: '2026-12-31T05:17:00Z' };
+  const historico = [h('2026-12-31', 10), h('2026-12-30', 8), h('2026-12-29', 1), h('2026-12-30', 99, true)];
+  const [a, semPreco, nova] = comVariacao(
+    [item(em), item({ preco_mercado_eur: null }), item({ ...em, provider_id: 'z' })], historico);
+  assert.deepEqual(a.variacao, { desde: '2026-12-30', eur: 2, pct: 25 });
+  assert.equal(semPreco.variacao, null);
+  assert.equal(nova.variacao, null);
 });
