@@ -71,9 +71,15 @@ export default async function handler(req, res) {
         return;
       }
       if (dados.avaliacao_manual_eur != null) dados.avaliacao_manual_em = new Date().toISOString();
+      const preco = await precoAtual({ ...dados, foil: !!dados.foil });
       const { data: item, error } = await supabase
         .from('exemplares')
-        .insert({ ...dados, ...(await precoAtual({ ...dados, foil: !!dados.foil })) })
+        .insert({
+          ...dados,
+          ...preco,
+          valor_inicial_eur: dados.avaliacao_manual_eur ?? preco.preco_mercado_eur,
+          valor_inicial_em: hoje(),
+        })
         .select()
         .single();
       if (error) throw new Error(error.message);

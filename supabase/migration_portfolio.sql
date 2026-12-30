@@ -15,8 +15,9 @@ create table if not exists exemplares (
   ano smallint,
   imagem text not null default '',
   foil boolean not null default false, -- em Pokémon significa reverse holo
-  idioma text not null default 'EN',
-  estado text not null default 'NM' check (estado in ('MT', 'NM', 'EX', 'GD', 'LP', 'PL', 'PO')),
+  idioma text not null default 'EN', -- '' = por confirmar
+  estado text not null default 'NM' check (estado in ('', -- '' = por confirmar
+    'MT', 'NM', 'EX', 'GD', 'LP', 'PL', 'PO')),
   quantidade integer not null default 1 check (quantidade > 0),
   categoria text not null check (categoria in ('diamond', 'hold', 'watch', 'sell', 'collection')),
   preco_mercado_eur numeric check (preco_mercado_eur >= 0),
@@ -24,6 +25,8 @@ create table if not exists exemplares (
   preco_mercado_em timestamptz,
   avaliacao_manual_eur numeric check (avaliacao_manual_eur >= 0), -- prevalece sobre o mercado
   avaliacao_manual_em timestamptz,
+  valor_inicial_eur numeric check (valor_inicial_eur >= 0),       -- referência à entrada, por unidade
+  valor_inicial_em date,
   custo_aquisicao_eur numeric check (custo_aquisicao_eur >= 0),   -- por unidade
   notas text not null default '',
   criado_em timestamptz not null default now(),

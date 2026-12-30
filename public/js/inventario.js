@@ -11,8 +11,8 @@ const CATEGORIAS = {
   sell:       { nome: "Sell",       cor: "#cf3a4a", icone: "sell",         nota: "Destinada a venda" },
   collection: { nome: "Collection", cor: "#2f8fd0", icone: "favorite",     nota: "Pessoal, fora do valor financeiro" },
 };
-const ESTADOS = { MT: "Mint", NM: "Near Mint", EX: "Excellent", GD: "Good", LP: "Light Played", PL: "Played", PO: "Poor" };
-const IDIOMAS = { EN: "Inglês", PT: "Português", ES: "Espanhol", FR: "Francês", DE: "Alemão", IT: "Italiano", JP: "Japonês", KO: "Coreano", ZH: "Chinês" };
+const ESTADOS = { "": "Por confirmar", MT: "Mint", NM: "Near Mint", EX: "Excellent", GD: "Good", LP: "Light Played", PL: "Played", PO: "Poor" };
+const IDIOMAS = { "": "Por confirmar", EN: "Inglês", PT: "Português", ES: "Espanhol", FR: "Francês", DE: "Alemão", IT: "Italiano", JP: "Japonês", KO: "Coreano", ZH: "Chinês simplificado", ZHT: "Chinês tradicional", KLI: "Klingon" };
 const JOGOS = { pokemon: "Pokémon", magic: "Magic", cyberpunk: "Cyberpunk 2077" };
 
 const filtros = { categoria: "todas", jogo: "todos", ordem: "valor", direcao: "desc", texto: "", atencao: false };
@@ -130,7 +130,7 @@ function linhaExemplar(i){
         <p class="font-body-sm text-[13px] text-on-surface-variant truncate">${detalhes}</p>
         <div class="flex items-center gap-sm mt-xs">
           ${etiquetaCategoria(i.categoria)}
-          <span class="font-body-sm text-[12px] text-on-surface-variant whitespace-nowrap truncate">${i.estado} · ${i.idioma}${i.foil ? ` · ${nomeFoil(i.jogo)}` : ""}</span>
+          <span class="font-body-sm text-[12px] text-on-surface-variant whitespace-nowrap truncate">${i.estado || "Estado?"} · ${i.idioma || "Idioma?"}${i.foil ? ` · ${nomeFoil(i.jogo)}` : ""}</span>
         </div>
       </div>
       <div class="text-right flex-shrink-0">${textoValor(i)}${i.origem_valor === "manual" ? `<p class="font-body-sm text-[11px] text-on-surface-variant">manual</p>` : ""}</div>
@@ -176,6 +176,7 @@ async function mostrarFicha(id, voltar){
         <div class="mt-md">
           ${linha("Preço de mercado", `${i.preco_estimado ? "≈" : ""}${formatarEUR(i.preco_mercado_eur)}${i.preco_mercado_em ? ` <span class="text-outline">· ${formatarData(i.preco_mercado_em)}</span>` : ""}`)}
           ${i.avaliacao_manual_eur != null ? linha("Avaliação manual", `${formatarEUR(i.avaliacao_manual_eur)}${i.avaliacao_manual_em ? ` <span class="text-outline">· ${formatarData(i.avaliacao_manual_em)}</span>` : ""}`) : ""}
+          ${i.valor_inicial_eur != null ? linha("Valor inicial", `${formatarEUR(i.valor_inicial_eur)}${i.valor_inicial_em ? ` <span class="text-outline">· ${formatarData(i.valor_inicial_em)}</span>` : ""}`) : ""}
           ${i.quantidade > 1 ? linha("Quantidade", i.quantidade) : ""}
         </div>
       </div>
@@ -234,8 +235,8 @@ function formularioExemplar(v, acao){
       <div class="grid grid-cols-2 gap-md mt-md items-end">
         ${seletor("foil", "Acabamento", { nao: "Normal", sim: nomeFoil(v.jogo) }, v.foil ? "sim" : "nao")}
         ${entrada("quantidade", "Quantidade", v.quantidade ?? 1, 'type="number" min="1" step="1" inputmode="numeric" required')}
-        ${seletor("estado", "Estado", ESTADOS, v.estado || "NM")}
-        ${seletor("idioma", "Idioma", IDIOMAS, v.idioma || "EN")}
+        ${seletor("estado", "Estado", ESTADOS, v.estado ?? "NM")}
+        ${seletor("idioma", "Idioma", IDIOMAS, v.idioma ?? "EN")}
         ${entrada("custo_aquisicao_eur", "Custo por carta (€)", euros(v.custo_aquisicao_eur), 'inputmode="decimal" placeholder="Opcional"')}
         ${entrada("avaliacao_manual_eur", "Avaliação manual (€)", euros(v.avaliacao_manual_eur), 'inputmode="decimal" placeholder="Usa o mercado"')}
       </div>
