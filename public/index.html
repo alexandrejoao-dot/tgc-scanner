@@ -69,22 +69,27 @@
 
 <main id="ecra" class="flex-1 pb-28"></main>
 
-<nav id="nav-inferior" class="fixed bottom-0 w-full z-50 hidden justify-around items-center px-4 py-2 pb-safe bg-surface/80 backdrop-blur-xl border-t border-white/10 shadow-[0_-4px_20px_rgba(0,0,0,0.5)] rounded-t-xl">
-  <button class="nav-item flex flex-col items-center justify-center px-2 py-1 transition-colors active:scale-90 transition-transform" data-ecra="portefolio">
+<nav id="nav-inferior" class="fixed bottom-0 w-full z-50 hidden justify-around items-center px-2 py-2 pb-safe bg-surface/80 backdrop-blur-xl border-t border-white/10 shadow-[0_-4px_20px_rgba(0,0,0,0.5)] rounded-t-xl">
+  <button class="nav-item flex flex-col items-center justify-center px-1 py-1 transition-colors active:scale-90 transition-transform" data-ecra="portefolio">
     <span class="material-symbols-outlined">monitoring</span>
-    <span class="font-body-sm text-body-sm">Portefólio</span>
+    <span class="font-body-sm text-[12px]">Portefólio</span>
   </button>
-  <button class="nav-item flex flex-col items-center justify-center px-2 py-1 transition-colors active:scale-90 transition-transform" data-ecra="inventario">
+  <button class="nav-item flex flex-col items-center justify-center px-1 py-1 transition-colors active:scale-90 transition-transform" data-ecra="inventario">
     <span class="material-symbols-outlined">style</span>
-    <span class="font-body-sm text-body-sm">Inventário</span>
+    <span class="font-body-sm text-[12px]">Inventário</span>
   </button>
-  <button class="nav-item flex flex-col items-center justify-center px-2 py-1 transition-colors active:scale-90 transition-transform" data-ecra="pesquisar">
+  <button class="nav-item relative flex flex-col items-center justify-center px-1 py-1 transition-colors active:scale-90 transition-transform" data-ecra="alertas">
+    <span class="material-symbols-outlined">notifications</span>
+    <span class="font-body-sm text-[12px]">Alertas</span>
+    <span id="contador-alertas" class="hidden absolute top-0 right-0 min-w-4 px-1 rounded-full bg-primary-container text-on-primary-container font-body-sm text-[10px] leading-4 text-center"></span>
+  </button>
+  <button class="nav-item flex flex-col items-center justify-center px-1 py-1 transition-colors active:scale-90 transition-transform" data-ecra="pesquisar">
     <span class="material-symbols-outlined">search</span>
-    <span class="font-body-sm text-body-sm">Pesquisar</span>
+    <span class="font-body-sm text-[12px]">Pesquisar</span>
   </button>
-  <button class="nav-item flex flex-col items-center justify-center px-2 py-1 transition-colors active:scale-90 transition-transform" data-ecra="definicoes">
+  <button class="nav-item flex flex-col items-center justify-center px-1 py-1 transition-colors active:scale-90 transition-transform" data-ecra="definicoes">
     <span class="material-symbols-outlined">settings</span>
-    <span class="font-body-sm text-body-sm">Definições</span>
+    <span class="font-body-sm text-[12px]">Definições</span>
   </button>
 </nav>
 
@@ -93,6 +98,7 @@
 <script src="js/app.js"></script>
 <script src="js/inventario.js"></script>
 <script src="js/portefolio.js"></script>
+<script src="js/alertas.js"></script>
 <script>iniciarApp();</script>
 </body>
 </html>

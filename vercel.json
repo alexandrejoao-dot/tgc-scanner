@@ -1,4 +1,7 @@
 {
   "outputDirectory": "public",
-  "crons": [{ "path": "/api/atualizar", "schedule": "17 5 * * *" }]
+  "crons": [
+    { "path": "/api/atualizar", "schedule": "17 5 * * *" },
+    { "path": "/api/notificar", "schedule": "23 9 * * *" }
+  ]
 }

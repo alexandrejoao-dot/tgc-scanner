@@ -11,7 +11,7 @@ Browser  →  Vercel (estático + /api/*)  →  pokemontcg.io / Scryfall (preço
 - **Frontend estático** (`public/`) — sem build, Tailwind via CDN, tema escuro "Cyber-Scanner".
 - **Funções serverless** (`api/`) na Vercel — escondem chaves e adicionam uma camada de sessão.
 - **Supabase** (Postgres) — guarda o inventário e o histórico diário de preços.
-- **Cron diário** (`vercel.json`) — atualiza os preços e fotografa o valor do portefólio.
+- **Cron diário** (`vercel.json`) — atualiza os preços e fotografa o valor do portefólio; outro, de manhã, envia as notificações.
 
 ## Configuração local
 
@@ -22,7 +22,8 @@ Browser  →  Vercel (estático + /api/*)  →  pokemontcg.io / Scryfall (preço
    - `POKEMONTCG_API_KEY` — opcional, mas recomendada ([pokemontcg.io/api](https://pokemontcg.io/api)) para menos instabilidade.
    - `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` — do teu projeto Supabase (Project Settings → API).
    - `CRON_SECRET` — outra string aleatória; protege a atualização diária.
-3. Cria a base de dados: corre `supabase/migration_portfolio.sql` no editor SQL do Supabase.
+   - `VAPID_*` — chaves das notificações (`npx web-push generate-vapid-keys`).
+3. Cria a base de dados: corre `supabase/migration_portfolio.sql` e depois `supabase/migration_alertas.sql` no editor SQL do Supabase.
 4. `npx vercel dev`
 
 Testes: `npm test`

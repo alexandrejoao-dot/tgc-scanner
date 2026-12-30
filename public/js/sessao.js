@@ -37,7 +37,13 @@ function iniciarApp(){
   const sessao = obterSessao();
   if(sessao?.token){
     mostrarNav();
-    mostrarPortefolio();
+    if(location.hash === "#alertas"){
+      history.replaceState(null, "", "/");
+      mostrarAlertas();
+    }else{
+      mostrarPortefolio();
+      atualizarContadorAlertas();
+    }
   }else{
     mostrarLogin();
   }
@@ -94,6 +100,7 @@ function mostrarLogin(erro){
       guardarSessao(dados.token);
       mostrarNav();
       mostrarPortefolio();
+      atualizarContadorAlertas();
     }catch(e){
       mostrarLogin("Não consegui ligar ao servidor.");
     }

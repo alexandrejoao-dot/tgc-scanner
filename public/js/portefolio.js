@@ -104,6 +104,7 @@ async function mostrarPortefolio(){
     estadoEl.textContent = "A atualizar preços...";
     try{
       const res = await pedidoAPI("/api/atualizar", { method: "POST" });
+      atualizarContadorAlertas();
       if(!estadoEl.isConnected) return; // entretanto mudou de ecrã
       if(res.falhas.length){
         estadoEl.textContent = `A fonte de ${res.falhas.map(j => JOGOS[j]).join(" e ")} não respondeu a tudo. Mantive os preços anteriores nessas cartas.`;

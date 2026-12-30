@@ -1,5 +1,6 @@
 import { autorizarCron, exigirSessao } from '../lib/auth.js';
 import { getSupabase } from '../lib/supabase.js';
+import { avaliarAlertas } from '../lib/alertas.js';
 import { atualizarPrecos } from '../lib/precos.js';
 
 // GET  -> chamado uma vez por dia pelo cron da Vercel (ver vercel.json).
@@ -18,7 +19,10 @@ export default async function handler(req, res) {
   }
 
   try {
-    const resultado = await atualizarPrecos(getSupabase());
+    const supabase = getSupabase();
+    const resultado = await atualizarPrecos(supabase);
+    // Os preços já estão guardados: uma falha aqui não os deita fora.
+    await avaliarAlertas(supabase).catch((err) => console.error('Erro ao avaliar alertas:', err));
     res.status(200).json(resultado);
   } catch (err) {
     console.error('Erro ao atualizar preços:', err);

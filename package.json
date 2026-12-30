@@ -6,7 +6,8 @@
   "type": "module",
   "dependencies": {
     "@supabase/supabase-js": "^2.58.0",
-    "jsonwebtoken": "^9.0.2"
+    "jsonwebtoken": "^9.0.2",
+    "web-push": "^4.0.0"
   },
   "engines": {
     "node": ">=18"

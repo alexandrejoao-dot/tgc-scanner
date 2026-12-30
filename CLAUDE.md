@@ -6,7 +6,7 @@ Contexto para o Claude Code (e outros LLMs) que trabalharem neste repositório.
 
 **TCG Portfolio** (antes TCG Scanner) é uma app pessoal, sem contas, para gerir um portefólio de cartas de **Pokémon** e **Magic: The Gathering** em euros (preços da Cardmarket): o que manter, acompanhar, vender e procurar.
 
-Fases: 1) inventário, dashboard e histórico de preços (feita); 2) watchlist com preço-alvo, data de revisão e notificações no iPhone; 3) fluxo de vendas e rentabilidade; 4) assistente de IA, com sugestões sempre sujeitas a aprovação; 5) scanner por fotografia. Cyberpunk 2077 entra quando houver fonte de preços.
+Fases: 1) inventário, dashboard e histórico de preços (feita); 2) watchlist com preço-alvo, data de revisão e notificações no iPhone (feita); 3) fluxo de vendas e rentabilidade; 4) assistente de IA, com sugestões sempre sujeitas a aprovação; 5) scanner por fotografia. Cyberpunk 2077 entra quando houver fonte de preços.
 
 Nasceu a partir de 4 mockups gerados no Stitch (`~/Projects/TGC/stitch_tcg_price_scanner/`) com um tema visual "Cyber-Scanner" (glassmorphism, tema escuro, acentos neon roxo/verde/azul). O ecrã de "scan por câmara" do mock original foi substituído por pesquisa manual de texto — reconhecimento de imagem está fora de âmbito da v1.
 
@@ -28,6 +28,8 @@ Vivem todas em `lib/portefolio.js`, com testes em `test/` (`npm test`):
 - `foil` em Pokémon significa reverse holo.
 - `precos_historico` guarda um preço por carta+acabamento e por dia; `portefolio_historico` guarda o valor diário por categoria.
 
+Alertas (`lib/alertas.js`): um alerta fica ativo enquanto a condição se mantiver; dispensar esconde-o sem o reabrir pela mesma razão. Os preços atualizam de madrugada, mas o push sai num cron à parte, de manhã, num único resumo. O `sw.js` não faz cache, de propósito.
+
 ## Arquitetura
 
 ```
@@ -38,6 +40,8 @@ public/                frontend estático (servido pela Vercel a partir daqui)
   js/app.js              navegação, pesquisa, detalhe da carta, definições
   js/portefolio.js       dashboard
   js/inventario.js       lista, ficha do exemplar e formulário partilhado
+  js/alertas.js          alertas, cartas acompanhadas e notificações push
+  sw.js                  service worker (só notificações)
   js/grafico.js          gráfico de linha em SVG
 
 api/                   funções serverless (Node, Vercel Functions)
@@ -47,6 +51,8 @@ api/                   funções serverless (Node, Vercel Functions)
   inventario.js            GET/POST/PATCH/DELETE -> exemplares do inventário
   portefolio.js            GET ?dias=30|90|365 -> totais, evolução e movimentos
   atualizar.js             GET (cron diário, CRON_SECRET) / POST (botão) -> atualiza preços
+  alertas.js               GET alertas e acompanhadas / PATCH dispensa / POST objetivo por omissão às Watch
+  notificar.js             GET (cron da manhã) envia o resumo / POST e DELETE subscrição do dispositivo
 
 lib/                   código partilhado
   supabase.js             cliente Supabase (service role — nunca exposto ao cliente)
@@ -55,9 +61,12 @@ lib/                   código partilhado
   scryfall.js              wrapper para api.scryfall.com — normaliza para a mesma forma
 
   portefolio.js            regras de avaliação, totais e validação
+  alertas.js               regras e textos dos alertas
+  push.js                  envio de notificações (Web Push)
   precos.js                atualização de preços e fotografia diária
 
 supabase/migration_portfolio.sql   tabelas atuais (exemplares, precos_historico, portefolio_historico)
+supabase/migration_alertas.sql     preço-alvo, data de revisão, alertas e subscrições push
 supabase/schema.sql                tabela antiga "colecao", já não usada pela app
 ```
 

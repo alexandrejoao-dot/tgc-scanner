@@ -190,6 +190,8 @@ async function mostrarFicha(id, voltar){
           ${i.variacao ? linha("Desde a última atualização", textoVariacao(i.variacao)) : ""}
           ${i.avaliacao_manual_eur != null ? linha("Avaliação manual", `${formatarEUR(i.avaliacao_manual_eur)}${i.avaliacao_manual_em ? ` <span class="text-outline">· ${formatarData(i.avaliacao_manual_em)}</span>` : ""}`) : ""}
           ${i.valor_inicial_eur != null ? linha("Valor inicial", `${formatarEUR(i.valor_inicial_eur)}${i.valor_inicial_em ? ` <span class="text-outline">· ${formatarData(i.valor_inicial_em)}</span>` : ""}`) : ""}
+          ${i.preco_alvo_eur != null ? linha("Preço-alvo", formatarEUR(i.preco_alvo_eur)) : ""}
+          ${i.data_revisao ? linha("Data de revisão", formatarData(i.data_revisao)) : ""}
           ${i.quantidade > 1 ? linha("Quantidade", i.quantidade) : ""}
         </div>
       </div>
@@ -205,8 +207,9 @@ async function mostrarFicha(id, voltar){
     </div>`;
   desenharGraficoLinha(document.getElementById("ficha-grafico"),
     dados.historico.map(h => ({ dia: h.dia, valor: Number(h.preco_eur) })), "Preço de mercado");
-  ligarFormularioExemplar(async campos => {
+  ligarFormularioExemplar(i, async campos => {
     await pedidoAPI("/api/inventario", { method: "PATCH", body: JSON.stringify({ id, ...campos }) });
+    atualizarContadorAlertas();
     await mostrarFicha(id, voltar);
   });
   document.getElementById("btn-remover").addEventListener("click", async () => {
@@ -254,12 +257,51 @@ function formularioExemplar(v, acao){
         ${entrada("avaliacao_manual_eur", "Avaliação manual (€)", euros(v.avaliacao_manual_eur), 'inputmode="decimal" placeholder="Usa o mercado"')}
       </div>
       <div class="mt-md">${entrada("variante", "Variante", v.variante ?? "", 'placeholder="Ex.: Showcase, Borderless" maxlength="200"')}</div>
+      <fieldset class="mt-md pt-md border-t border-white/10">
+        <legend class="float-left w-full font-body-sm font-semibold text-on-surface mb-sm">Acompanhar</legend>
+        <div class="grid grid-cols-2 gap-md items-end clear-both">
+          ${entrada("objetivo_pct", "Objetivo (%)", "", 'inputmode="decimal" placeholder="Ex.: 50"')}
+          ${entrada("preco_alvo_eur", "Preço-alvo (€)", euros(v.preco_alvo_eur), 'inputmode="decimal" placeholder="Opcional"')}
+          <div class="col-span-2">${entrada("data_revisao", "Data de revisão", v.data_revisao ?? "", 'type="date"')}</div>
+        </div>
+        <p id="base-objetivo" class="font-body-sm text-[12px] text-on-surface-variant mt-xs empty:hidden"></p>
+      </fieldset>
       <label class="block font-body-sm text-on-surface-variant mt-md">Notas
         <textarea name="notas" rows="2" maxlength="2000" class="${campoCls}">${escaparHTML(v.notas ?? "")}</textarea>
       </label>
       <p id="form-erro" role="alert" class="font-body-sm text-error mt-sm empty:hidden"></p>
       <button type="submit" class="w-full h-12 mt-md bg-primary-container text-on-primary-container font-headline-md text-[16px] rounded-xl active:scale-95 transition-transform disabled:opacity-60">${acao}</button>
     </form>`;
+}
+
+// Percentagem e preço-alvo são a mesma coisa vista de dois lados: escrever num
+// atualiza o outro. A percentagem conta a partir do valor inicial.
+function ligarObjetivo(form, v){
+  const { objetivo_pct: pct, preco_alvo_eur: alvo, foil, avaliacao_manual_eur: manual } = form.elements;
+  const base = () => {
+    const b = v.valor_inicial_eur ?? lerEuros(manual.value) ?? (v.precos ? v.precos[foil.value] : v.valor_unitario);
+    return b > 0 ? Number(b) : null;
+  };
+  const escrever = (campo, n, casas) => { campo.value = n.toFixed(casas).replace(".", ",").replace(/,0$/, ""); };
+  const deAlvo = () => {
+    const b = base(), a = lerEuros(alvo.value);
+    if(b && a) escrever(pct, (a / b - 1) * 100, 1); else pct.value = "";
+  };
+  const dePct = () => {
+    const b = base(), p = lerEuros(pct.value.replace("%", ""));
+    if(b && p > 0) escrever(alvo, b * (1 + p / 100), 2);
+    else if(!pct.value.trim()) alvo.value = "";
+  };
+  const atualizar = () => {
+    const b = base();
+    pct.disabled = !b;
+    document.getElementById("base-objetivo").textContent = b ? `A percentagem conta a partir de ${formatarEUR(b)}, o valor inicial.` : "";
+  };
+  pct.addEventListener("input", dePct);
+  alvo.addEventListener("input", deAlvo);
+  for(const campo of [foil, manual]) campo.addEventListener("input", () => { atualizar(); if(pct.value) dePct(); });
+  atualizar();
+  deAlvo();
 }
 
 // "1.234,50", "1234,5" e "1234.50" são todos válidos. Vazio = null.
@@ -270,9 +312,10 @@ function lerEuros(texto){
   return /^\d+(\.\d+)?$/.test(t) ? Number(t) : NaN;
 }
 
-function ligarFormularioExemplar(gravar){
+function ligarFormularioExemplar(v, gravar){
   const form = document.getElementById("form-exemplar");
   const erroEl = document.getElementById("form-erro");
+  ligarObjetivo(form, v);
   form.addEventListener("submit", async e => {
     e.preventDefault();
     const f = new FormData(form);
@@ -282,8 +325,10 @@ function ligarFormularioExemplar(gravar){
       variante: f.get("variante"), notas: f.get("notas"),
       custo_aquisicao_eur: lerEuros(f.get("custo_aquisicao_eur")),
       avaliacao_manual_eur: lerEuros(f.get("avaliacao_manual_eur")),
+      preco_alvo_eur: lerEuros(f.get("preco_alvo_eur")),
+      data_revisao: f.get("data_revisao") || null,
     };
-    if(Number.isNaN(campos.custo_aquisicao_eur) || Number.isNaN(campos.avaliacao_manual_eur)){
+    if([campos.custo_aquisicao_eur, campos.avaliacao_manual_eur, campos.preco_alvo_eur].some(Number.isNaN)){
       erroEl.textContent = "Escreve os valores em euros, por exemplo 12,50.";
       return;
     }

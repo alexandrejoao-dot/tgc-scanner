@@ -1,11 +1,10 @@
 import { exigirSessao } from '../lib/auth.js';
 import { getSupabase, lerTudo } from '../lib/supabase.js';
 import { avaliar, comVariacao, hoje, validarExemplar } from '../lib/portefolio.js';
+import { avaliarAlertas, lerPrecosRecentes } from '../lib/alertas.js';
 import { precoDaCarta, registarPrecos } from '../lib/precos.js';
 import { obterCartaPokemon } from '../lib/pokemontcg.js';
 import { obterCartaMagic } from '../lib/scryfall.js';
-
-const DIAS_VARIACAO = 7; // até onde procurar a atualização anterior
 
 // Preço atual da carta+acabamento, lido na fonte (não confia no browser).
 async function precoAtual({ jogo, provider_id, foil }) {
@@ -30,6 +29,24 @@ async function guardarNoHistorico(supabase, item) {
   ]);
 }
 
+// Mudar o objetivo recomeça o alerta respetivo e volta a avaliar já.
+async function rever(supabase, antes, item) {
+  const alvo = (i) => (i.preco_alvo_eur === null ? null : Number(i.preco_alvo_eur));
+  const tipos = [];
+  if (alvo(antes) !== alvo(item)) tipos.push('alvo');
+  if (antes.data_revisao !== item.data_revisao) tipos.push('revisao');
+  if (!tipos.length) return;
+  try {
+    const { error } = await supabase
+      .from('alertas').update({ ativo: false }).eq('exemplar_id', item.id).eq('ativo', true).in('tipo', tipos);
+    if (error) throw new Error(error.message);
+    await avaliarAlertas(supabase);
+  } catch (err) {
+    // A carta já ficou gravada; a avaliação diária trata do resto.
+    console.error('Alertas por rever:', err);
+  }
+}
+
 // GET            -> inventário completo, já avaliado.
 // GET ?id=       -> um exemplar + histórico de preços da carta.
 // POST           -> adiciona. PATCH -> edita. DELETE -> remove.
@@ -41,15 +58,11 @@ export default async function handler(req, res) {
     if (req.method === 'GET') {
       const id = req.query?.id;
       if (!id) {
-        const desde = new Date(Date.now() - DIAS_VARIACAO * 86400000).toISOString().slice(0, 10);
         const [itens, precos] = await Promise.all([
           lerTudo(() =>
             supabase.from('exemplares').select('*').order('criado_em', { ascending: false }).order('id')
           ),
-          lerTudo(() =>
-            supabase.from('precos_historico').select('*').gte('dia', desde)
-              .order('dia').order('jogo').order('provider_id').order('foil')
-          ),
+          lerPrecosRecentes(supabase),
         ]);
         res.status(200).json({ itens: comVariacao(itens.map(avaliar), precos) });
         return;
@@ -129,6 +142,7 @@ export default async function handler(req, res) {
         .single();
       if (error) throw new Error(error.message);
       if (mudouFoil) await guardarNoHistorico(supabase, item);
+      await rever(supabase, antes, item);
       res.status(200).json({ item: avaliar(item) });
       return;
     }

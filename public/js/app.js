@@ -68,6 +68,7 @@ document.querySelectorAll(".nav-item").forEach(btn => {
     const destino = btn.dataset.ecra;
     if(destino === "portefolio") mostrarPortefolio();
     else if(destino === "inventario") mostrarInventario();
+    else if(destino === "alertas") mostrarAlertas();
     else if(destino === "pesquisar") mostrarPesquisa();
     else if(destino === "definicoes") mostrarDefinicoes();
   });
@@ -313,7 +314,7 @@ async function mostrarDetalhe(jogo, id){
         ${formularioExemplar({ jogo: c.jogo, categoria: estado.ultimaCategoria || "hold", foil: c.preco_eur == null && c.preco_foil_eur != null }, "Adicionar")}
       </section>
     `;
-    ligarFormularioExemplar(async (campos) => {
+    ligarFormularioExemplar({ precos: { nao: c.preco_eur, sim: c.preco_foil_eur } }, async (campos) => {
       await pedidoAPI("/api/inventario", {
         method: "POST",
         body: JSON.stringify({
